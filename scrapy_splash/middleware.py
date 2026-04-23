@@ -93,32 +93,7 @@ class SplashCookiesMiddleware(object):
         For Splash JSON responses add all cookies from
         'cookies' in a response to the cookiejar.
         """
-        from scrapy_splash import SplashJsonResponse
-        if not isinstance(response, SplashJsonResponse):
-            return response
-
-        if 'cookies' not in response.data:
-            return response
-
-        if 'splash' not in request.meta:
-            return response
-
-        if not request.meta.get('_splash_processed'):
-            warnings.warn("SplashCookiesMiddleware requires SplashMiddleware")
-            return response
-
-        splash_options = request.meta['splash']
-        session_id = splash_options.get('new_session_id',
-                                        splash_options.get('session_id'))
-        if session_id is None:
-            return response
-
-        jar = self.jars[session_id]
-        request_cookies = splash_options['args'].get('cookies', [])
-        har_to_jar(jar, response.data['cookies'], request_cookies)
-        self._debug_set_cookie(response, spider)
-        response.cookiejar = jar
-        return response
+        pass
 
     def _get_request_cookies(self, request):
         if isinstance(request.cookies, dict):
@@ -137,13 +112,7 @@ class SplashCookiesMiddleware(object):
                 logger.debug(msg, extra={'spider': spider})
 
     def _debug_set_cookie(self, response, spider):
-        if self.debug:
-            cl = response.data['cookies']
-            if cl:
-                cookies = '\n'.join(
-                    'Set-Cookie: {}'.format(self._har_repr(c)) for c in cl)
-                msg = 'Received cookies from: {}\n{}'.format(response, cookies)
-                logger.debug(msg, extra={'spider': spider})
+        pass
 
     @staticmethod
     def _har_repr(har_cookie):
@@ -159,19 +128,10 @@ class SplashDeduplicateArgsMiddleware(object):
     local_values_key = '_splash_local_values'
 
     def process_spider_output(self, response, result, spider):
-        for el in result:
-            if isinstance(el, scrapy.Request):
-                yield self._process_request(el, spider)
-            else:
-                yield el
+        pass
 
     def process_start_requests(self, start_requests, spider):
-        if not hasattr(spider, 'state'):
-            spider.state = {}
-        spider.state.setdefault(self.local_values_key, {})  # fingerprint => value dict
-
-        for req in start_requests:
-            yield self._process_request(req, spider)
+        pass
 
     def _process_request(self, request, spider):
         """
@@ -181,29 +141,7 @@ class SplashDeduplicateArgsMiddleware(object):
 
         Downloader middleware should restore the values from fingerprints.
         """
-        if 'splash' not in request.meta:
-            return request
-
-        if '_replaced_args' in request.meta['splash']:
-            # don't process re-scheduled requests
-            # XXX: does it work as expected?
-            warnings.warn("Unexpected request.meta['splash']['_replaced_args']")
-            return request
-
-        request.meta['splash']['_replaced_args'] = []
-        cache_args = request.meta['splash'].get('cache_args', [])
-        args = request.meta['splash'].setdefault('args', {})
-
-        for name in cache_args:
-            if name not in args:
-                continue
-            value = args[name]
-            fp = 'LOCAL+' + json_based_hash(value)
-            spider.state[self.local_values_key][fp] = value
-            args[name] = fp
-            request.meta['splash']['_replaced_args'].append(name)
-
-        return request
+        pass
 
 
 class SplashMiddleware(object):
@@ -249,23 +187,15 @@ class SplashMiddleware(object):
         return cls(crawler, splash_base_url, slot_policy, log_400, auth)
 
     def spider_opened(self, spider):
-        if _http_auth_enabled(spider):
-            replace_downloader_middleware(self.crawler, RobotsTxtMiddleware,
-                                          SafeRobotsTxtMiddleware)
-        if not hasattr(spider, 'state'):
-            spider.state = {}
-
-        # local fingerprint => key returned by splash
-        spider.state.setdefault(self.remote_keys_key, {})
+        pass
 
     @property
     def _argument_values(self):
-        key = SplashDeduplicateArgsMiddleware.local_values_key
-        return self.crawler.spider.state[key]
+        pass
 
     @property
     def _remote_keys(self):
-        return self.crawler.spider.state[self.remote_keys_key]
+        pass
 
     def process_request(self, request, spider):
         if 'splash' not in request.meta:
@@ -385,73 +315,17 @@ class SplashMiddleware(object):
         return new_request
 
     def process_response(self, request, response, spider):
-        if not request.meta.get("_splash_processed"):
-            return response
-
-        splash_options = request.meta['splash']
-        if not splash_options:
-            return response
-
-        # update stats
-        endpoint = splash_options['endpoint']
-        self.crawler.stats.inc_value(
-            'splash/%s/response_count/%s' % (endpoint, response.status)
-        )
-
-        # handle save_args/load_args
-        self._process_x_splash_saved_arguments(request, response)
-        if get_splash_status(response) == 498:
-            logger.debug("Got HTTP 498 response for {}; "
-                         "sending arguments again.".format(request),
-                         extra={'spider': spider})
-            return self._498_retry_request(request, response)
-
-        if splash_options.get('dont_process_response', False):
-            return response
-
-        response = self._change_response_class(request, response)
-
-        if self.log_400 and get_splash_status(response) == 400:
-            self._log_400(request, response, spider)
-
-        return response
+        pass
 
     def _change_response_class(self, request, response):
-        from scrapy_splash import SplashResponse, SplashTextResponse
-        if not isinstance(response, (SplashResponse, SplashTextResponse)):
-            # create a custom Response subclass based on response Content-Type
-            # XXX: usually request is assigned to response only when all
-            # downloader middlewares are executed. Here it is set earlier.
-            # Does it have any negative consequences?
-            respcls = responsetypes.from_args(headers=response.headers)
-            if isinstance(response, TextResponse) and respcls is SplashResponse:
-                # Even if the headers say it's binary, it has already
-                # been detected as a text response by scrapy (for example
-                # because it was decoded successfully), so we should not
-                # convert it to SplashResponse.
-                respcls = SplashTextResponse
-            response = response.replace(cls=respcls, request=request)
-        return response
+        pass
 
     def _log_400(self, request, response, spider):
-        from scrapy_splash import SplashJsonResponse
-        if isinstance(response, SplashJsonResponse):
-            logger.warning(
-                "Bad request to Splash: %s" % response.data,
-                {'request': request},
-                extra={'spider': spider}
-            )
+        pass
 
     def _process_x_splash_saved_arguments(self, request, response):
         """ Keep track of arguments saved by Splash. """
-        saved_args = get_splash_headers(response).get(b'X-Splash-Saved-Arguments')
-        if not saved_args:
-            return
-        saved_args = parse_x_splash_saved_arguments_header(saved_args)
-        arg_fingerprints = request.meta['splash']['_local_arg_fingerprints']
-        for name, key in saved_args.items():
-            fp = arg_fingerprints[name]
-            self._remote_keys[fp] = key
+        pass
 
     def _498_retry_request(self, request, response):
         """
@@ -459,26 +333,7 @@ class SplashMiddleware(object):
         load_args are not present on server; client should retry the request
         with full argument values instead of their hashes.
         """
-        meta = copy.deepcopy(request.meta)
-        local_arg_fingerprints = meta['splash']['_local_arg_fingerprints']
-        args = meta['splash']['args']
-        args.pop('load_args', None)
-        args['save_args'] = list(local_arg_fingerprints.keys())
-
-        for name, fp in local_arg_fingerprints.items():
-            args[name] = self._argument_values[fp]
-            # print('remote_keys before:', self._remote_keys)
-            self._remote_keys.pop(fp, None)
-            # print('remote_keys after:', self._remote_keys)
-
-        body = json.dumps(args, ensure_ascii=False, sort_keys=True, indent=4)
-        # print(body)
-        request = request.replace(
-            meta=meta,
-            body=body,
-            priority=request.priority+self.retry_498_priority_adjust
-        )
-        return request
+        pass
 
     def _set_download_slot(self, request, meta, slot_policy):
         if slot_policy == SlotPolicy.PER_DOMAIN:
@@ -517,20 +372,4 @@ def _http_auth_enabled(spider):
 
 def replace_downloader_middleware(crawler, old_cls, new_cls):
     """ Replace downloader middleware with another one """
-    try:
-        new_mw = new_cls.from_crawler(crawler)
-    except NotConfigured:
-        return
-
-    mw_manager = crawler.engine.downloader.middleware
-    mw_manager.middlewares = tuple([
-        mw if mw.__class__ is not old_cls else new_mw
-        for mw in mw_manager.middlewares
-    ])
-    for method_name, callbacks in mw_manager.methods.items():
-        for idx, meth in enumerate(callbacks):
-            method_cls = meth.__self__.__class__
-            if method_cls is old_cls:
-                new_meth = getattr(new_mw, method_name)
-                # logger.debug("{} is replaced with {}".format(meth, new_meth))
-                callbacks[idx] = new_meth
+    pass

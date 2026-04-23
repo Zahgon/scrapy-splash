@@ -16,7 +16,7 @@ except ImportError:  # Scrapy < 2.12
     from scrapy.utils.misc import create_instance
 
     def build_from_crawler(objcls, crawler, /, *args, **kwargs):
-        return create_instance(objcls, None, crawler, *args, **kwargs)
+        pass
 
 # XXX: we can't implement SplashRequest without middleware support
 # because there is no way to set Splash URL based on settings
@@ -89,19 +89,19 @@ class SplashRequest(scrapy.Request):
 
     @property
     def _processed(self):
-        return self.meta.get('_splash_processed')
+        pass
 
     @property
     def _splash_args(self):
-        return self.meta.get('splash', {}).get('args', {})
+        pass
 
     @property
     def _original_url(self):
-        return self._splash_args.get('url')
+        pass
 
     @property
     def _original_method(self):
-        return self._splash_args.get('http_method', 'GET')
+        pass
 
     def __repr__(self):
         if not self._processed:
@@ -148,15 +148,4 @@ class SplashRequestFingerprinter:
 
     def fingerprint(self, request):
         """ Request fingerprint which takes 'splash' meta key into account """
-
-        fp = self._base_request_fingerprinter.fingerprint(request)
-        if 'splash' not in request.meta:
-            return fp
-
-        splash_options = copy.deepcopy(request.meta['splash'])
-        args = splash_options.setdefault('args', {})
-
-        if 'url' in args:
-            args['url'] = canonicalize_url(args['url'], keep_fragments=True)
-
-        return dict_hash(splash_options, fp).encode()
+        pass

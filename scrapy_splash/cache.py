@@ -28,5 +28,4 @@ class SplashAwareFSCacheStorage(FilesystemCacheStorage):
         super().__init__(settings)
 
     def _get_request_path(self, spider, request):
-        key = splash_request_fingerprint(request)
-        return os.path.join(self.cachedir, spider.name, key[0:2], key)
+        pass

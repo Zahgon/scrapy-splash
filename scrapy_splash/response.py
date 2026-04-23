@@ -61,12 +61,10 @@ class _SplashResponseMixin(object):
         return cls(*args, **kwargs)
 
     def _splash_options(self, request=None):
-        if request is None:
-            request = self.request
-        return request.meta.get("splash", {})
+        pass
 
     def _splash_args(self, request=None):
-        return self._splash_options(request).get('args', {})
+        pass
 
 
 class SplashResponse(_SplashResponseMixin, Response):
@@ -121,76 +119,33 @@ class SplashJsonResponse(SplashResponse):
 
     @property
     def data(self):
-        if self._cached_data is None:
-            self._cached_data = json.loads(self._ubody)
-        return self._cached_data
+        pass
 
     @property
     def text(self):
         return self._ubody
 
     def body_as_unicode(self):
-        warn(
-            (
-                "The body_as_unicode() method is deprecated, use the text "
-                "property instead."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self._ubody
+        pass
 
     @property
     def _ubody(self):
-        if self._cached_ubody is None:
-            self._cached_ubody = self.body.decode(self.encoding)
-        return self._cached_ubody
+        pass
 
     @property
     def encoding(self):
-        return 'utf8'
+        pass
 
     @property
     def selector(self):
-        if self._cached_selector is None:
-            self._cached_selector = Selector(text=self.text, type='html')
-        return self._cached_selector
+        pass
 
     def xpath(self, query):
-        return self.selector.xpath(query)
+        pass
 
     def css(self, query):
-        return self.selector.css(query)
+        pass
 
     def _load_from_json(self):
         """ Fill response attributes from JSON results """
-
-        # response.status
-        if 'http_status' in self.data:
-            self.status = int(self.data['http_status'])
-        elif self._splash_options().get('http_status_from_error_code', False):
-            if 'error' in self.data:
-                try:
-                    error = self.data['info']['error']
-                except KeyError:
-                    error = ''
-                http_code_m = re.match(r'http(\d{3})', error)
-                if http_code_m:
-                    self.status = int(http_code_m.group(1))
-
-        # response.url
-        if 'url' in self.data:
-            self._url = self.data['url']
-
-        # response.body
-        if 'body' in self.data:
-            self._body = base64.b64decode(self.data['body'])
-            self._cached_ubody = self._body.decode(self.encoding)
-        elif 'html' in self.data:
-            self._cached_ubody = self.data['html']
-            self._body = self._cached_ubody.encode(self.encoding)
-            self.headers[b"Content-Type"] = b"text/html; charset=utf-8"
-
-        # response.headers
-        if 'headers' in self.data:
-            self.headers = headers_to_scrapy(self.data['headers'])
+        pass
